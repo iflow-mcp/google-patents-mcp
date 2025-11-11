@@ -16,15 +16,7 @@ import fetch from 'node-fetch'; // Import node-fetch
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★
-// ★ デバッグ用ログを追加 ★
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★
-console.log(`--- MCP Server Startup ---`);
-console.log(`[DEBUG] Node version: ${process.version}`);
-console.log(`[DEBUG] Script path: ${__filename}`);
-console.log(`[DEBUG] SERPAPI_API_KEY check: ${process.env.SERPAPI_API_KEY ? 'Exists (set)' : 'MISSING!'}`);
-console.log(`-------------------------`);
-// ★★★★★★★★★★★★★★★★★★★★★★★★★★
+
 
 // ロガーのフォーマット設定を共通化
 const createLoggerFormat = () => {
@@ -63,10 +55,8 @@ try {
   initialLogger.debug(`Attempting to write to project root log: ${projectLogPath}`);
   fs.writeFileSync(projectLogPath, `# Log file initialization at ${new Date().toISOString()}\n`, { flag: 'a' });
   logFilePath = projectLogPath;
-  console.log(`Created log file in project root: ${logFilePath}`);
   initialLogger.debug(`Successfully created/accessed log file at: ${logFilePath}`);
 } catch (err) {
-  console.error(`Error writing to project root: ${err instanceof Error ? err.message : String(err)}`);
   initialLogger.debug(`Failed to write to project root log with error: ${err instanceof Error ? err.stack : String(err)}`);
 
   // 2. 次にホームディレクトリに試みる
@@ -76,12 +66,10 @@ try {
       const homeLogPath = path.resolve(homeDir, '.google-patents-server.log');
       initialLogger.debug(`Attempting to write to home directory log: ${homeLogPath}`);
       fs.writeFileSync(homeLogPath, `# Log file initialization at ${new Date().toISOString()}\n`, { flag: 'a' });
-      console.log(`Created log file in home directory: ${homeLogPath}`);
       logFilePath = homeLogPath;
       initialLogger.debug(`Successfully created/accessed log file at: ${logFilePath}`);
     }
   } catch (err2) {
-    console.error(`Error writing to home directory: ${err2 instanceof Error ? err2.message : String(err2)}`);
     initialLogger.debug(`Failed to write to home directory log with error: ${err2 instanceof Error ? err2.stack : String(err2)}`);
 
     // 3. 最後に/tmpに試す
@@ -90,10 +78,8 @@ try {
       initialLogger.debug(`Attempting to write to temp directory log: ${tmpPath}`);
       fs.writeFileSync(tmpPath, `# Log file initialization at ${new Date().toISOString()}\n`, { flag: 'a' });
       logFilePath = tmpPath;
-      console.log(`Created log file in temp directory: ${logFilePath}`);
       initialLogger.debug(`Successfully created/accessed log file at: ${logFilePath}`);
     } catch (err3) {
-      console.error('All log file paths failed. Logs will be console-only.');
       initialLogger.debug(`Failed to write to temp directory log with error: ${err3 instanceof Error ? err3.stack : String(err3)}`);
       logFilePath = null;
     }
@@ -102,7 +88,6 @@ try {
 
 // 環境変数からログレベルを確実に取得
 const logLevel = process.env.LOG_LEVEL || 'info';
-console.log(`Setting log level to: ${logLevel}`);
 initialLogger.debug(`Configured log level from environment: ${logLevel}`);
 
 // Winstonロガーの設定
@@ -136,14 +121,12 @@ if (logFilePath) {
 
     // ファイルトランスポート追加
     logger.add(fileTransport);
-    console.log(`Added log file: ${logFilePath}`);
     logger.debug(`File transport added to logger with level: ${logLevel}`);
 
     // 同期書き込みテスト - シンプルな起動メッセージのみに置き換え
     fs.appendFileSync(logFilePath, `# System startup - ${new Date().toISOString()}\n`);
     logger.debug(`Wrote startup marker to log file`);
   } catch (err) {
-    console.error('File transport setup error:', err);
     logger.debug(`Failed to setup file transport: ${err instanceof Error ? err.stack : String(err)}`);
   }
 }
@@ -330,7 +313,6 @@ class GooglePatentsServer {
         const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 seconds timeout
 
         try {
-          console.log('[DEBUG] Entered API call try block'); // tryブロック開始
           // パラメータを構築 (必須パラメータ)
           const searchParams = new URLSearchParams({
             engine: 'google_patents',
@@ -392,16 +374,10 @@ class GooglePatentsServer {
   }
 
   async run() {
-    // ★★★ run() メソッド開始直後 ★★★
-    console.log('[DEBUG] Server run() method started');
     logger.debug('Starting Google Patents MCP server');
     const transport = new StdioServerTransport();
     logger.debug('Created StdioServerTransport');
-    // ★★★ connect() 呼び出し直前 ★★★
-    console.log('[DEBUG] Calling server.connect(transport)');
     await this.server.connect(transport);
-    // ★★★ connect() 呼び出し直後 ★★★
-    console.log('[DEBUG] server.connect(transport) completed');
     logger.info("Google Patents MCP server running on stdio");
     logger.debug('Server connected to transport and ready to process requests');
   }
@@ -411,5 +387,4 @@ const server = new GooglePatentsServer();
 server.run().catch((err) => {
   logger.error('Failed to start server:', err);
   logger.debug(`Server start failure details: ${err instanceof Error ? err.stack : String(err)}`);
-  console.error(err);
 });
